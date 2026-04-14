@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Experiment 5 – Quiz App & Event Countdown</title>
+
+  <!-- Google Fonts: Playfair Display + DM Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600;700&display=swap" />
+
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+  <style>
+    /* ═══════════════════════════════════════════
+       CSS VARIABLES & RESET
+    ═══════════════════════════════════════════ */
+    :root {
+      --gold:   #c9a84c;
+      --gold2:  #f0d080;
+      --crimson:#c0392b;
+      --deep:   #0d0505;
+      --panel:  #160b0b;
+      --panel2: #1f1010;
+      --border: rgba(201,168,76,0.25);
+      --text:   #f0e6d3;
+      --muted:  #9b8a75;
+      --ff-display: 'Playfair Display', Georgia, serif;
+      --ff-body:    'DM Sans', sans-serif;
+      --radius: 14px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--ff-body);
+      background-color: var(--deep);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Cinematic background pattern ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% -10%, rgba(192,57,43,0.18) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 40% at 90% 100%, rgba(201,168,76,0.1) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ═══════════════════════════════════════════
+       PAGE HEADER
+    ═══════════════════════════════════════════ */
+    .page-header {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 48px 20px 32px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .page-header .eyebrow {
+      font-size: 0.72rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .page-header h1 {
+      font-family: var(--ff-display);
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    .page-header h1 span { color: var(--gold); }
+
+    .page-header .sub {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    /* ── Tab Navigation ── */
+    .tab-nav {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      padding: 28px 20px 0;
+    }
+
+    .tab-btn {
+      font-family: var(--ff-body);
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      padding: 10px 28px;
+      border-radius: 40px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+
+    .tab-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+    .tab-btn.active {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--deep);
+    }
+
+    /* ═══════════════════════════════════════════
+       WRAPPER
+    ═══════════════════════════════════════════ */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 36px 20px 60px;
+    }
+
+    /* ═══════════════════════════════════════════
+       PANEL / CARD
+    ═══════════════════════════════════════════ */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 22px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-family: var(--ff-display);
+      font-size: 1.25rem;
+      color: var(--gold);
+    }
+
+    .panel-body { padding: 28px; }
+
+    /* ═══════════════════════════════════════════
+       QUIZ — TIMER RING
+    ═══════════════════════════════════════════ */
+    .timer-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .timer-ring {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+    }
+
+    .timer-ring svg {
+      transform: rotate(-90deg);
+      width: 64px;
+      height: 64px;
+    }
+
+    .timer-ring circle.track {
+      fill: none;
+      stroke: var(--panel2);
+      stroke-width: 5;
+    }
+
+    .timer-ring circle.prog {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-dasharray: 175;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.9s linear, stroke 0.3s;
+    }
+
+    .timer-ring .num {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--ff-display);
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--gold);
+      transition: color 0.3s;
+    }
+
+    .timer-ring.warn circle.prog { stroke: var(--crimson); }
+    .timer-ring.warn .num { color: var(--crimson); }
+
+    /* ── Warning message ── */
+    #warnMsg {
+      display: none;
+      background: rgba(192,57,43,0.15);
+      border: 1px solid rgba(192,57,43,0.4);
+      border-radius: 8px;
+      color: #ff8a7a;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 9px 16px;
+      margin-bottom: 20px;
+      text-align: center;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.6; }
+    }
+
+    /* ── Progress bar ── */
+    .q-progress {
+      height: 3px;
+      background: var(--panel2);
+      border-radius: 2px;
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+
+    .q-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), var(--crimson));
+      border-radius: 2px;
+      transition: width 0.4s ease;
+    }
+
+    /* ── Question ── */
+    .q-number {
+      font-size: 0.72rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .q-text {
+      font-family: var(--ff-display);
+      font-size: 1.25rem;
+      color: #fff;
+      line-height: 1.5;
+      margin-bottom: 22px;
+    }
+
+    /* ── Options ── */
+    .options { display: flex; flex-direction: column; gap: 10px; }
+
+    .option-label {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 18px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .option-label:hover { border-color: var(--gold); background: rgba(201,168,76,0.06); }
+
+    .option-label input[type="radio"] { display: none; }
+
+    .option-label input[type="radio"]:checked ~ .opt-text { color: var(--gold); font-weight: 600; }
+
+    .option-label:has(input:checked) {
+      border-color: var(--gold);
+      background: rgba(201,168,76,0.1);
+    }
+
+    .opt-key {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .option-label:has(input:checked) .opt-key {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--deep);
+    }
+
+    .opt-text { font-size: 0.95rem; color: var(--text); flex: 1; }
+
+    /* Revealed states */
+    .option-label.correct  { border-color: #27ae60 !important; background: rgba(39,174,96,0.12) !important; }
+    .option-label.correct .opt-key { background: #27ae60; border-color: #27ae60; color: #fff; }
+    .option-label.wrong    { border-color: var(--crimson) !important; background: rgba(192,57,43,0.12) !important; }
+    .option-label.wrong .opt-key   { background: var(--crimson); border-color: var(--crimson); color: #fff; }
+
+    /* ── Quiz nav buttons ── */
+    .quiz-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 28px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-gold {
+      font-family: var(--ff-body);
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+      padding: 11px 28px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-gold.primary {
+      background: var(--gold);
+      color: var(--deep);
+    }
+
+    .btn-gold.primary:hover { background: var(--gold2); transform: translateY(-1px); }
+
+    .btn-gold.outline {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--muted);
+    }
+
+    .btn-gold.outline:hover { border-color: var(--gold); color: var(--gold); }
+
+    .btn-gold:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* ── Score Screen ── */
+    #scoreScreen { display: none; text-align: center; }
+
+    .score-big {
+      font-family: var(--ff-display);
+      font-size: 5rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .score-big .denom { font-size: 2rem; color: var(--muted); }
+
+    .score-verdict {
+      font-size: 1rem;
+      margin-top: 8px;
+      color: var(--muted);
+    }
+
+    .score-badge {
+      display: inline-block;
+      margin-top: 16px;
+      padding: 6px 20px;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    /* ═══════════════════════════════════════════
+       COUNTDOWN — JANANAYAGAN
+    ═══════════════════════════════════════════ */
+    .event-hero {
+      text-align: center;
+      padding: 28px 28px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .event-hero .tag {
+      font-size: 0.7rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .event-hero h2 {
+      font-family: var(--ff-display);
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      color: #fff;
+    }
+
+    .event-hero .date-line {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* ── Clock grid ── */
+    .clock-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      padding: 28px;
+    }
+
+    .clock-unit {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 8px 14px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .clock-unit::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(201,168,76,0.06) 0%, transparent 100%);
+    }
+
+    .clock-num {
+      font-family: var(--ff-display);
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 900;
+      color: var(--gold);
+      line-height: 1;
+      position: relative;
+      transition: transform 0.2s;
+    }
+
+    .clock-unit:hover .clock-num { transform: scale(1.05); }
+
+    .clock-label {
+      font-size: 0.65rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 8px;
+      position: relative;
+    }
+
+    /* ── Separator dots ── */
+    .sep {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--ff-display);
+      font-size: 2rem;
+      color: var(--gold);
+      opacity: 0.5;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink { 0%,100%{opacity:0.5} 50%{opacity:0.1} }
+
+    /* For 4-col layout, separator is handled by CSS grid order */
+    .clock-grid-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 28px 28px 10px;
+      flex-wrap: wrap;
+    }
+
+    .clock-box {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 16px 14px;
+      text-align: center;
+      min-width: 80px;
+    }
+
+    .clock-box .clock-num {
+      font-family: var(--ff-display);
+      font-size: clamp(2rem, 6vw, 3rem);
+      font-weight: 900;
+      color: var(--gold);
+      line-height: 1;
+      display: block;
+    }
+
+    .clock-box .clock-label {
+      font-size: 0.62rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 7px;
+      display: block;
+    }
+
+    /* ── Closed message ── */
+    #closedMsg {
+      display: none;
+      text-align: center;
+      padding: 36px 28px;
+    }
+
+    #closedMsg .closed-icon { font-size: 3rem; color: var(--crimson); }
+
+    #closedMsg h3 {
+      font-family: var(--ff-display);
+      font-size: 1.8rem;
+      color: var(--crimson);
+      margin-top: 12px;
+    }
+
+    /* ── Register CTA ── */
+    .register-strip {
+      margin: 0 28px 28px;
+      padding: 20px 24px;
+      background: linear-gradient(135deg, rgba(192,57,43,0.15), rgba(201,168,76,0.08));
+      border: 1px solid rgba(201,168,76,0.2);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .register-strip p {
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .register-strip p span { color: var(--gold); font-weight: 600; }
+
+    .btn-cta {
+      font-family: var(--ff-body);
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 11px 26px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--crimson), #922b21);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      transition: filter 0.2s, transform 0.15s;
+    }
+
+    .btn-cta:hover { filter: brightness(1.15); transform: translateY(-1px); }
+
+    /* ── Ticket info ── */
+    .ticket-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      padding: 0 28px 28px;
+    }
+
+    .ticket-item {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ticket-item i { font-size: 1.1rem; color: var(--gold); }
+
+    .ticket-item .t-label { font-size: 0.7rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+    .ticket-item .t-val   { font-size: 0.9rem; color: var(--text); font-weight: 600; }
+
+    /* ── Responsiveness ── */
+    @media (max-width: 500px) {
+      .panel-body { padding: 18px; }
+      .panel-header { padding: 16px 18px; }
+      .clock-grid-wrap { gap: 4px; }
+      .clock-box { min-width: 60px; padding: 14px 8px 10px; }
+      .register-strip { flex-direction: column; text-align: center; }
+      .ticket-row { padding: 0 18px 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     PAGE HEADER
+══════════════════════════════════════ -->
+<header class="page-header">
+  <p class="eyebrow"><i class="bi bi-code-slash me-1"></i> Experiment 5 &nbsp;·&nbsp; JavaScript Timers & DOM</p>
+  <h1>Quiz App <span>&</span> Event Countdown</h1>
+  <p class="sub">setInterval · clearInterval · Date Object · DOM Manipulation</p>
+</header>
+
+<!-- ── Tab Nav ── -->
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('quiz', this)">
+    <i class="bi bi-patch-question me-1"></i> Quiz App
+  </button>
+  <button class="tab-btn" onclick="switchTab('countdown', this)">
+    <i class="bi bi-calendar-event me-1"></i> Jananayagan Countdown
+  </button>
+</div>
+
+<div class="wrapper">
+
+  <!-- ════════════════════════════════════
+       TAB 1 — QUIZ APP WITH TIMER
+  ════════════════════════════════════ -->
+  <div id="tab-quiz">
+    <div class="panel">
+
+      <!-- Header with Timer Ring -->
+      <div class="panel-header">
+        <div>
+          <div class="panel-title"><i class="bi bi-patch-question me-2"></i>JavaScript Quiz</div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">5 questions · 10 seconds · auto-submit</div>
+        </div>
+        <div class="timer-wrap">
+          <div class="timer-ring" id="timerRing">
+            <svg viewBox="0 0 64 64">
+              <circle class="track" cx="32" cy="32" r="28"/>
+              <circle class="prog" id="timerCircle" cx="32" cy="32" r="28"/>
+            </svg>
+            <div class="num" id="timerNum">10</div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;color:var(--muted);">Time left</div>
+            <div id="timerStatus" style="font-size:0.78rem;color:var(--gold);font-weight:600;">Running</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-body">
+
+        <!-- Warning message -->
+        <div id="warnMsg">
+          <i class="bi bi-alarm me-2"></i>Only 5 seconds remaining!
+        </div>
+
+        <!-- Quiz content (hidden after submit) -->
+        <div id="quizContent">
+          <div class="q-progress">
+            <div class="q-progress-fill" id="qProgressFill" style="width:20%;"></div>
+          </div>
+          <div class="q-number" id="qNumber">Question 1 of 5</div>
+          <div class="q-text" id="qText"></div>
+          <div class="options" id="optionsBox"></div>
+          <div class="quiz-nav">
+            <button class="btn-gold outline" id="prevBtn" onclick="moveQ(-1)" disabled>
+              <i class="bi bi-arrow-left me-1"></i>Prev
+            </button>
+            <button class="btn-gold primary" id="submitBtn" onclick="submitQuiz()">
+              <i class="bi bi-send me-1"></i>Submit Quiz
+            </button>
+            <button class="btn-gold primary" id="nextBtn" onclick="moveQ(1)">
+              Next<i class="bi bi-arrow-right ms-1"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Score Screen -->
+        <div id="scoreScreen">
+          <div class="score-big" id="scoreBig">
+            0<span class="denom">/5</span>
+          </div>
+          <div class="score-verdict" id="scoreVerdict"></div>
+          <div id="scoreBadge" class="score-badge"></div>
+          <div style="margin-top:28px;">
+            <button class="btn-gold primary" onclick="restartQuiz()">
+              <i class="bi bi-arrow-clockwise me-1"></i>Try Again
+            </button>
+          </div>
+        </div>
+
+      </div><!-- /panel-body -->
+    </div><!-- /panel -->
+
+    <!-- DOM info -->
+    <div style="margin-top:14px;padding:14px 18px;background:rgba(201,168,76,0.05);
+                border:1px solid var(--border);border-radius:10px;font-size:0.78rem;color:var(--muted);">
+      <strong style="color:var(--gold);">DOM Methods used:</strong>
+      &nbsp;<code style="color:#86efac;">setInterval()</code> ·
+      <code style="color:#86efac;">clearInterval()</code> ·
+      <code style="color:#86efac;">getElementById()</code> ·
+      <code style="color:#86efac;">querySelector()</code> ·
+      <code style="color:#86efac;">disabled property</code> ·
+      <code style="color:#86efac;">innerHTML manipulation</code>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════
+       TAB 2 — JANANAYAGAN EVENT COUNTDOWN
+       Embedded inside Event Registration Form
+  ════════════════════════════════════ -->
+  <div id="tab-countdown" style="display:none;">
+
+    <!-- ── PANEL 1: Event header + Countdown Timer ── -->
+    <div class="panel" style="margin-bottom:20px;">
+
+      <!-- Event branding -->
+      <div class="event-hero">
+        <p class="tag"><i class="bi bi-music-note-beamed me-1"></i> Audio Launch · Malaysia</p>
+        <h2>Jananayagan</h2>
+        <p class="date-line">
+          <i class="bi bi-geo-alt me-1"></i>Kuala Lumpur, Malaysia
+          &nbsp;·&nbsp;
+          <i class="bi bi-calendar3 me-1"></i>December 27, 2025 &nbsp;·&nbsp; 6:00 PM MYT
+        </p>
+      </div>
+
+      <!-- ══ COUNTDOWN TIMER — embedded in registration form ══ -->
+      <!-- Visible section while event has not yet started -->
+      <div id="countdownWrap">
+
+        <p style="text-align:center;font-size:0.78rem;letter-spacing:3px;
+                  text-transform:uppercase;color:var(--gold);padding:22px 0 14px;">
+          <i class="bi bi-clock me-1"></i> Registration closes in
+        </p>
+
+        <!-- Clock boxes — updated every second via setInterval() -->
+        <div class="clock-grid-wrap">
+          <div class="clock-box">
+            <span class="clock-num" id="cd-days">00</span>
+            <span class="clock-label">Days</span>
+          </div>
+          <div class="sep">:</div>
+          <div class="clock-box">
+            <span class="clock-num" id="cd-hours">00</span>
+            <span class="clock-label">Hours</span>
+          </div>
+          <div class="sep">:</div>
+          <div class="clock-box">
+            <span class="clock-num" id="cd-mins">00</span>
+            <span class="clock-label">Minutes</span>
+          </div>
+          <div class="sep">:</div>
+          <div class="clock-box">
+            <span class="clock-num" id="cd-secs">00</span>
+            <span class="clock-label">Seconds</span>
+          </div>
+        </div>
+
+        <!-- Live status line updated by DOM -->
+        <p id="cdStatus"
+           style="text-align:center;font-size:0.82rem;color:var(--muted);padding:14px 20px 22px;">
+        </p>
+
+      </div><!-- /#countdownWrap -->
+
+      <!-- ══ REGISTRATION CLOSED — shown when countdown hits zero ══ -->
+      <div id="closedMsg" style="display:none; text-align:center; padding:40px 28px;">
+        <div style="font-size:3.5rem; color:var(--crimson); margin-bottom:12px;">
+          <i class="bi bi-x-octagon-fill"></i>
+        </div>
+        <h3 style="font-family:var(--ff-display);font-size:2rem;color:var(--crimson);">
+          Registration Closed
+        </h3>
+        <p style="color:var(--muted);margin-top:10px;font-size:0.92rem;line-height:1.7;">
+          The Jananayagan Audio Launch event registration period has ended.<br>
+          Thank you for your interest — see you at the show!
+        </p>
+      </div>
+
+    </div><!-- /.panel (countdown) -->
+
+
+    <!-- ── PANEL 2: Event Registration Form ── -->
+    <div class="panel" id="regFormPanel">
+
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">
+            <i class="bi bi-pencil-square me-2"></i>Event Registration Form
+          </div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">
+            Fill in your details below to secure your seat
+          </div>
+        </div>
+        <span id="regFormBadge" style="font-size:0.72rem;font-weight:700;letter-spacing:1px;
+              text-transform:uppercase;padding:5px 14px;border-radius:20px;
+              background:rgba(39,174,96,0.15);border:1px solid #27ae60;color:#2ecc71;">
+          Open
+        </span>
+      </div>
+
+      <div class="panel-body">
+
+        <!-- Success message (hidden until submit) -->
+        <div id="regSuccess" style="display:none;text-align:center;padding:20px 0 10px;">
+          <div style="font-size:2.5rem;color:#2ecc71;"><i class="bi bi-check-circle-fill"></i></div>
+          <h4 style="font-family:var(--ff-display);color:#2ecc71;margin-top:10px;">
+            Registration Successful!
+          </h4>
+          <p id="regSuccessMsg" style="color:var(--muted);font-size:0.88rem;margin-top:6px;"></p>
+        </div>
+
+        <form id="regForm" onsubmit="return handleRegSubmit(event)">
+
+          <!-- Row 1: Name + Email -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+            <div>
+              <label class="form-label">Full Name *</label>
+              <input type="text" class="form-control reg-input" id="reg-name"
+                     placeholder="Enter your full name" required />
+            </div>
+            <div>
+              <label class="form-label">Email Address *</label>
+              <input type="email" class="form-control reg-input" id="reg-email"
+                     placeholder="Enter your email" required />
+            </div>
+          </div>
+
+          <!-- Row 2: DOB + Phone -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+            <div>
+              <label class="form-label">Date of Birth *</label>
+              <input type="date" class="form-control reg-input" id="reg-dob" required />
+            </div>
+            <div>
+              <label class="form-label">Phone Number</label>
+              <input type="tel" class="form-control reg-input" id="reg-phone"
+                     placeholder="+60 12 345 6789" />
+            </div>
+          </div>
+
+          <!-- Row 3: Gender -->
+          <div style="margin-bottom:16px;">
+            <label class="form-label">Gender *</label>
+            <div style="display:flex;gap:20px;margin-top:8px;flex-wrap:wrap;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:0.9rem;">
+                <input type="radio" name="gender" value="Male" required
+                       style="accent-color:var(--gold);width:auto;"> Male
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:0.9rem;">
+                <input type="radio" name="gender" value="Female"
+                       style="accent-color:var(--gold);width:auto;"> Female
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:0.9rem;">
+                <input type="radio" name="gender" value="Other"
+                       style="accent-color:var(--gold);width:auto;"> Other
+              </label>
+            </div>
+          </div>
+
+          <!-- Row 4: Ticket category -->
+          <div style="margin-bottom:16px;">
+            <label class="form-label">Ticket Category *</label>
+            <select class="form-control reg-input" id="reg-ticket" required
+                    style="cursor:pointer;">
+              <option value="">-- Select a Category --</option>
+              <option value="VIP">VIP — RM 350</option>
+              <option value="Gold">Gold — RM 250</option>
+              <option value="Silver">Silver — RM 150</option>
+              <option value="General">General — RM 80</option>
+            </select>
+          </div>
+
+          <!-- Row 5: Reason -->
+          <div style="margin-bottom:16px;">
+            <label class="form-label">Why do you want to attend?</label>
+            <textarea class="form-control reg-input" id="reg-reason"
+                      rows="3" placeholder="Write briefly..."
+                      style="resize:vertical;min-height:80px;"></textarea>
+          </div>
+
+          <!-- Row 6: File upload -->
+          <div style="margin-bottom:24px;">
+            <label class="form-label">Upload ID Proof (JPG / PNG / PDF) *</label>
+            <input type="file" class="form-control reg-input" id="reg-file"
+                   accept=".jpg,.png,.pdf" required />
+          </div>
+
+          <!-- Submit -->
+          <button type="submit" class="btn-gold primary" style="width:100%;padding:14px;font-size:1rem;">
+            <i class="bi bi-send-fill me-2"></i>Submit Registration
+          </button>
+
+        </form>
+      </div>
+    </div><!-- /.panel (form) -->
+
+    <!-- DOM info strip -->
+    <div style="margin-top:14px;padding:14px 18px;background:rgba(201,168,76,0.05);
+                border:1px solid var(--border);border-radius:10px;font-size:0.78rem;color:var(--muted);">
+      <strong style="color:var(--gold);">DOM Methods used:</strong>
+      &nbsp;<code style="color:#86efac;">new Date()</code> ·
+      <code style="color:#86efac;">setInterval()</code> ·
+      <code style="color:#86efac;">clearInterval()</code> ·
+      <code style="color:#86efac;">getElementById()</code> ·
+      <code style="color:#86efac;">Math.floor()</code> ·
+      <code style="color:#86efac;">style.display</code> ·
+      <code style="color:#86efac;">disabled (form lock)</code> ·
+      <code style="color:#86efac;">innerHTML update</code>
+    </div>
+  </div>
+
+</div><!-- /wrapper -->
+
+<footer style="text-align:center;padding:20px;font-size:0.75rem;color:var(--muted);border-top:1px solid var(--border);position:relative;z-index:1;">
+  Experiment 5 &nbsp;·&nbsp; JavaScript Timers &amp; DOM &nbsp;·&nbsp; Regno: 5034
+</footer>
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════ -->
+<script>
+/* ══════════════════════════════
+   TAB SWITCHER
+══════════════════════════════ */
+function switchTab(name, btn) {
+  document.getElementById('tab-quiz').style.display       = 'none';
+  document.getElementById('tab-countdown').style.display  = 'none';
+  document.getElementById('tab-' + name).style.display    = 'block';
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+}
+
+/* ══════════════════════════════
+   QUIZ APP
+══════════════════════════════ */
+var questions = [
+  {
+    q: "Which JavaScript method is used to repeatedly execute a function at set intervals?",
+    opts: ["setTimeout()", "setInterval()", "setRepeat()", "loopTimer()"],
+    ans: 1
+  },
+  {
+    q: "What does DOM stand for in web development?",
+    opts: ["Data Object Method", "Document Object Model", "Dynamic Output Manager", "Display Object Mode"],
+    ans: 1
+  },
+  {
+    q: "Which event fires when a user releases a keyboard key?",
+    opts: ["onkeydown", "onkeypress", "onkeyup", "onkeyrelease"],
+    ans: 2
+  },
+  {
+    q: "How do you stop a setInterval() timer in JavaScript?",
+    opts: ["stopInterval(id)", "clearInterval(id)", "pauseInterval(id)", "removeInterval(id)"],
+    ans: 1
+  },
+  {
+    q: "Which JavaScript object is used to get the current date and time?",
+    opts: ["Time()", "Clock()", "Date()", "DateTime()"],
+    ans: 2
+  }
+];
+
+var TOTAL_TIME  = 10;
+var currentQ    = 0;
+var userAnswers = {};
+var timerVal    = TOTAL_TIME;
+var timerID     = null;
+var quizDone    = false;
+
+// Start quiz on load
+startTimer();
+renderQuestion(0);
+
+function startTimer() {
+  timerID = setInterval(function() {
+    timerVal--;
+    updateTimerDisplay();
+    if (timerVal <= 5 && timerVal > 0) {
+      document.getElementById('warnMsg').style.display = 'block';
+      document.getElementById('timerRing').classList.add('warn');
+    }
+    if (timerVal <= 0) {
+      clearInterval(timerID);
+      document.getElementById('timerStatus').textContent = 'Time up!';
+      document.getElementById('warnMsg').style.display = 'none';
+      submitQuiz(true);
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  var num    = document.getElementById('timerNum');
+  var circle = document.getElementById('timerCircle');
+  num.textContent = timerVal;
+  var circumference = 175;
+  var progress = (timerVal / TOTAL_TIME) * circumference;
+  circle.style.strokeDashoffset = circumference - progress;
+}
+
+function renderQuestion(idx) {
+  var q = questions[idx];
+  document.getElementById('qNumber').textContent = 'Question ' + (idx+1) + ' of ' + questions.length;
+  document.getElementById('qText').textContent   = q.q;
+  document.getElementById('qProgressFill').style.width = ((idx+1)/questions.length*100) + '%';
+
+  var box  = document.getElementById('optionsBox');
+  var keys = ['A','B','C','D'];
+  box.innerHTML = '';
+
+  q.opts.forEach(function(opt, i) {
+    var label = document.createElement('label');
+    label.className = 'option-label';
+
+    var inp = document.createElement('input');
+    inp.type  = 'radio';
+    inp.name  = 'q' + idx;
+    inp.value = i;
+    if (userAnswers[idx] === i) inp.checked = true;
+    inp.addEventListener('change', function() { userAnswers[idx] = i; });
+
+    var keySpan  = document.createElement('span');
+    keySpan.className   = 'opt-key';
+    keySpan.textContent = keys[i];
+
+    var textSpan = document.createElement('span');
+    textSpan.className   = 'opt-text';
+    textSpan.textContent = opt;
+
+    label.appendChild(inp);
+    label.appendChild(keySpan);
+    label.appendChild(textSpan);
+    box.appendChild(label);
+  });
+
+  document.getElementById('prevBtn').disabled = (idx === 0);
+  document.getElementById('nextBtn').disabled = (idx === questions.length - 1);
+  document.getElementById('nextBtn').style.display   = (idx === questions.length-1) ? 'none' : '';
+  document.getElementById('submitBtn').style.display = (idx === questions.length-1) ? '' : 'none';
+}
+
+function moveQ(dir) {
+  var next = currentQ + dir;
+  if (next >= 0 && next < questions.length) {
+    currentQ = next;
+    renderQuestion(currentQ);
+  }
+}
+
+function submitQuiz(autoSubmit) {
+  if (quizDone) return;
+  quizDone = true;
+  clearInterval(timerID);
+  document.getElementById('timerStatus').textContent = 'Done';
+  document.getElementById('warnMsg').style.display   = 'none';
+
+  // Disable all radio inputs using querySelectorAll
+  document.querySelectorAll('#optionsBox input[type="radio"]').forEach(function(inp) {
+    inp.disabled = true;
+  });
+
+  // Reveal answers for current question
+  revealAnswers(currentQ);
+
+  // Calculate score
+  var score = 0;
+  questions.forEach(function(q, i) {
+    if (userAnswers[i] === q.ans) score++;
+  });
+
+  // Show score screen after short delay
+  setTimeout(function() {
+    document.getElementById('quizContent').style.display = 'none';
+    var ss = document.getElementById('scoreScreen');
+    ss.style.display = 'block';
+    document.getElementById('scoreBig').innerHTML =
+      '<span style="color:var(--gold)">' + score + '</span><span class="denom">/5</span>';
+
+    var verdicts = ['Better luck next time!', 'Keep practising!', 'Good effort!', 'Great job!', 'Excellent!', 'Perfect score!'];
+    document.getElementById('scoreVerdict').textContent = verdicts[score] || '';
+
+    var badge = document.getElementById('scoreBadge');
+    if (score >= 4) {
+      badge.style.background = 'rgba(39,174,96,0.2)';
+      badge.style.border     = '1px solid #27ae60';
+      badge.style.color      = '#2ecc71';
+      badge.textContent      = '★ DISTINCTION';
+    } else if (score >= 3) {
+      badge.style.background = 'rgba(201,168,76,0.15)';
+      badge.style.border     = '1px solid var(--gold)';
+      badge.style.color      = 'var(--gold)';
+      badge.textContent      = '✓ PASS';
+    } else {
+      badge.style.background = 'rgba(192,57,43,0.15)';
+      badge.style.border     = '1px solid var(--crimson)';
+      badge.style.color      = '#e74c3c';
+      badge.textContent      = '✗ FAIL';
+    }
+    if (autoSubmit) {
+      var v = document.getElementById('scoreVerdict');
+      v.textContent = v.textContent + '  (Auto-submitted — time ran out)';
+    }
+  }, 800);
+}
+
+function revealAnswers(idx) {
+  var labels = document.querySelectorAll('#optionsBox .option-label');
+  labels.forEach(function(label, i) {
+    if (i === questions[idx].ans) label.classList.add('correct');
+    else if (userAnswers[idx] === i) label.classList.add('wrong');
+  });
+}
+
+function restartQuiz() {
+  currentQ    = 0;
+  userAnswers = {};
+  timerVal    = TOTAL_TIME;
+  quizDone    = false;
+  document.getElementById('timerNum').textContent  = TOTAL_TIME;
+  document.getElementById('timerStatus').textContent = 'Running';
+  document.getElementById('timerRing').classList.remove('warn');
+  document.getElementById('timerCircle').style.strokeDashoffset = 0;
+  document.getElementById('scoreScreen').style.display  = 'none';
+  document.getElementById('quizContent').style.display  = '';
+  renderQuestion(0);
+  startTimer();
+}
+
+/* ══════════════════════════════════════════════════
+   EVENT COUNTDOWN TIMER
+   Requirement: Use Date object + setInterval()
+   Target date: December 27 2025, 6:00 PM MYT (UTC+8)
+   - Display remaining days, hours, minutes, seconds
+   - Update every second via setInterval()
+   - When countdown reaches zero → clearInterval()
+     → show "Registration Closed" message
+     → lock the registration form (disable all inputs)
+   DOM methods: getElementById, Math.floor, style.display,
+                innerHTML, disabled property
+══════════════════════════════════════════════════ */
+
+// Step 1: Set the future event date using the Date object
+var eventDate   = new Date('2025-12-27T18:00:00+08:00');
+var countdownID = null;   // will hold the setInterval ID
+
+// Helper: zero-pad single digits → "05", "12" etc.
+function pad(n) { return String(n).padStart(2, '0'); }
+
+// Step 2: Start the countdown — called once on page load
+function startCountdown() {
+  updateCountdown();                            // run immediately (no 1-sec delay)
+  countdownID = setInterval(updateCountdown, 1000); // then repeat every 1000ms
+}
+
+// Step 3: Core update function — runs every second
+function updateCountdown() {
+  // Get current time using Date object
+  var now  = new Date();
+
+  // Calculate difference in milliseconds
+  var diff = eventDate.getTime() - now.getTime();
+
+  // ── Countdown reached zero ──────────────────────
+  if (diff <= 0) {
+    // Stop the timer using clearInterval()
+    clearInterval(countdownID);
+
+    // DOM: hide the countdown clock
+    document.getElementById('countdownWrap').style.display = 'none';
+
+    // DOM: show "Registration Closed" message
+    document.getElementById('closedMsg').style.display = 'block';
+
+    // DOM: lock the entire registration form
+    lockRegistrationForm();
+    return;
+  }
+
+  // ── Convert milliseconds → days, hours, minutes, seconds ──
+  var totalSecs = Math.floor(diff / 1000);
+  var days      = Math.floor(totalSecs / 86400);           // 86400 = 60×60×24
+  var hours     = Math.floor((totalSecs % 86400) / 3600);  // remaining hours
+  var mins      = Math.floor((totalSecs % 3600)  / 60);    // remaining minutes
+  var secs      = totalSecs % 60;                          // remaining seconds
+
+  // DOM update: getElementById to set each unit display
+  document.getElementById('cd-days').textContent  = pad(days);
+  document.getElementById('cd-hours').textContent = pad(hours);
+  document.getElementById('cd-mins').textContent  = pad(mins);
+  document.getElementById('cd-secs').textContent  = pad(secs);
+
+  // DOM: update the status message below the clock
+  var status = document.getElementById('cdStatus');
+  if (days > 0) {
+    status.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>' +
+      days + ' day' + (days > 1 ? 's' : '') +
+      ' ' + hours + ' hr' + (hours !== 1 ? 's' : '') + ' remaining to register';
+  } else if (hours > 0) {
+    status.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>' +
+      'Only ' + hours + ' hour' + (hours > 1 ? 's' : '') + ' left — register now!';
+    status.style.color = 'var(--gold)';
+  } else {
+    status.innerHTML = '<i class="bi bi-alarm me-1"></i>' +
+      'Event is TODAY — closing in ' + mins + 'm ' + secs + 's!';
+    status.style.color = 'var(--crimson)';
+  }
+}
+
+// Step 4: Lock the registration form when registration closes
+function lockRegistrationForm() {
+  // Use querySelectorAll to disable all form inputs
+  var inputs = document.querySelectorAll('#regForm input, #regForm select, #regForm textarea, #regForm button');
+  inputs.forEach(function(el) {
+    el.disabled = true;                         // disabled property
+  });
+
+  // DOM: update the Open/Closed badge using getElementById
+  var badge = document.getElementById('regFormBadge');
+  badge.textContent          = 'Closed';
+  badge.style.background     = 'rgba(192,57,43,0.15)';
+  badge.style.border         = '1px solid var(--crimson)';
+  badge.style.color          = '#e74c3c';
+
+  // DOM: add overlay message on the form
+  var formBody = document.getElementById('regForm');
+  var overlay  = document.createElement('div');
+  overlay.style.cssText =
+    'text-align:center;padding:20px;background:rgba(192,57,43,0.08);' +
+    'border:1px solid rgba(192,57,43,0.3);border-radius:10px;margin-top:16px;';
+  overlay.innerHTML =
+    '<i class="bi bi-lock-fill" style="color:var(--crimson);font-size:1.4rem;"></i>' +
+    '<p style="color:var(--crimson);font-weight:600;margin-top:8px;font-size:0.9rem;">' +
+    'Registration is now closed for this event.</p>';
+  formBody.appendChild(overlay);
+}
+
+// ── Registration form onsubmit handler ──────────
+function handleRegSubmit(e) {
+  e.preventDefault(); // prevent page reload
+
+  // Read values using getElementById
+  var name   = document.getElementById('reg-name').value.trim();
+  var email  = document.getElementById('reg-email').value.trim();
+  var ticket = document.getElementById('reg-ticket').value;
+
+  if (!name || !email || !ticket) return false;
+
+  // DOM: hide form, show success message
+  document.getElementById('regForm').style.display    = 'none';
+  document.getElementById('regSuccess').style.display = 'block';
+
+  // DOM: update success message using getElementById + innerHTML
+  document.getElementById('regSuccessMsg').innerHTML =
+    'Thank you, <strong style="color:var(--gold);">' + name + '</strong>! ' +
+    'Your <strong>' + ticket + '</strong> ticket confirmation has been sent to ' +
+    '<em>' + email + '</em>.';
+
+  return false;
+}
+
+// Kick off the countdown when the page loads
+startCountdown();
+</script>
+
+</body>
+</html>
